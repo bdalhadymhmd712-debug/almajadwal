@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
-import { HiTrash, HiCalendar, HiPencil, HiPackage } from 'react-icons/hi';
+import { HiTrash, HiCalendar, HiPencil, HiCube } from 'react-icons/hi';
 
 const MySchedules = () => {
   const [items, setItems] = useState([]);
@@ -84,7 +84,7 @@ const MySchedules = () => {
   };
 
   const checkExpiry = (expiryDate) => {
-    if (!expiryDate) return { status: 'unknown', color: 'text-slate-400' };
+    if (!expiryDate) return { status: 'unknown', color: 'text-slate-400', text: 'غير محدد' };
     const today = new Date();
     const expiry = new Date(expiryDate);
     const diffTime = expiry - today;
@@ -113,7 +113,7 @@ const MySchedules = () => {
 
         {!loading && items.length === 0 && (
           <div className="bg-slate-800/50 backdrop-blur-lg border border-purple-500/30 rounded-3xl p-12 text-center">
-            <HiPackage className="mx-auto text-slate-500 mb-4" size={60} />
+            <HiCube className="mx-auto text-slate-500 mb-4" size={60} />
             <h3 className="text-xl font-bold text-slate-300 mb-2">لا توجد أصناف مضافة</h3>
             <p className="text-slate-500 mb-6">ابدأ بإضافة صنفك الأول الآن!</p>
             <button
@@ -137,7 +137,6 @@ const MySchedules = () => {
                   className="bg-slate-800/50 backdrop-blur-lg border border-slate-700 rounded-2xl p-6 hover:border-green-500/50 transition-all"
                 >
                   {isEditing ? (
-                    // وضع التعديل
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
@@ -197,7 +196,6 @@ const MySchedules = () => {
                       </div>
                     </div>
                   ) : (
-                    // وضع العرض
                     <>
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex-1">
@@ -205,7 +203,7 @@ const MySchedules = () => {
                           <div className="flex flex-wrap gap-4 text-sm">
                             <div>
                               <span className="text-slate-500">السعر: </span>
-                              <span className="text-green-400 font-bold">{item.data?.price} </span>
+                              <span className="text-green-400 font-bold">{item.data?.price}</span>
                             </div>
                             <div>
                               <span className="text-slate-500">الإنتاج: </span>
