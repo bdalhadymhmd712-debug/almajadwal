@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Schedule = require('../models/Schedule');
 
-// ✅ إنشاء حساب جديد
+// ✅ إنشاء حساب جديد (مع تشفير كلمة المرور)
 router.post('/register', async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -43,7 +43,7 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// ✅ تسجيل الدخول
+// ✅ تسجيل الدخول (مع التحقق الآمن)
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -63,7 +63,6 @@ router.post('/login', async (req, res) => {
     
     console.log('👤 المستخدم موجود:', user._id);
     console.log('🔐 كلمة المرور في DB موجودة:', !!user.password);
-    console.log('🔐 طول كلمة المرور المشفرة:', user.password?.length);
 
     if (!user.password) {
       return res.status(400).json({ success: false, message: 'حساب غير صالح، يرجى إنشاء حساب جديد' });
@@ -88,44 +87,75 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// ✅ حفظ جدول جديد
+// ✅ حفظ صنف جديد
 router.post('/schedules', async (req, res) => {
   try {
     const { userId, type, data } = req.body;
-    const schedule = new Schedule({ userId, type, data });
+    
+    const schedule = new Schedule({ 
+      userId, 
+      type: type || 'commercial', 
+      data 
+    });
     await schedule.save();
-    res.status(201).json({ success: true, message: 'تم حفظ الجدول بنجاح' });
+
+    res.status(201).json({ success: true, message: 'تم حفظ الصنف بنجاح' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// ✅ جلب جميع جداول المستخدم
+// ✅ جلب جميع أصناف المستخدم
 router.get('/schedules/:userId', async (req, res) => {
   try {
-    const schedules = await Schedule.find({ userId: req.params.userId }).sort({ createdAt: -1 });
+    const schedules = await Schedule.find({ userId: req.params.userId })
+      .sort({ createdAt: -1 });
+    
     res.json({ success: true, schedules });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// ✅ جلب تفاصيل جدول محدد
+// ✅ جلب تفاصيل صنف محدد
 router.get('/schedules/detail/:id', async (req, res) => {
   try {
     const schedule = await Schedule.findById(req.params.id);
-    if (!schedule) return res.status(404).json({ success: false, message: 'الجدول غير موجود' });
+    if (!schedule) {
+      return res.status(404).json({ success: false, message: 'الصنف غير موجود' });
+    }
     res.json({ success: true, schedule });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// ✅ حذف جدول
+// ✅ تحديث صنف
+router.put('/schedules/:id', async (req, res) => {
+  try {
+    const { data } = req.body;
+    
+    const schedule = await Schedule.findByIdAndUpdate(
+      req.params.id,
+      { data },
+      { new: true }
+    );
+    
+    if (!schedule) {
+      return res.status(404).json({ success: false, message: 'الصنف غير موجود' });
+    }
+    
+    res.json({ success: true, message: 'تم تحديث الصنف بنجاح', schedule });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ✅ حذف صنف
 router.delete('/schedules/:id', async (req, res) => {
   try {
     await Schedule.findByIdAndDelete(req.params.id);
-    res.json({ success: true, message: 'تم حذف الجدول بنجاح' });
+    res.json({ success: true, message: 'تم حذف الصنف بنجاح' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

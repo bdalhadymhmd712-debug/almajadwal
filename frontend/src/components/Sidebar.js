@@ -17,12 +17,12 @@ const Sidebar = () => {
   const location = useLocation();
 
   const menuItems = [
-    { name: 'الرئيسية', icon: HiHome, path: '/dashboard', color: 'bg-blue-500' },
-    { name: 'الملف الشخصي', icon: HiUser, path: '/profile', color: 'bg-indigo-500' },
-    { name: 'إنشاء جدول', icon: HiPlusCircle, path: '/create-schedule', color: 'bg-green-500' },
-    { name: 'جداولي', icon: HiClipboardList, path: '/my-schedules', color: 'bg-pink-500' },
-    { name: 'حقوق الملكية', icon: HiShieldCheck, path: '/copyright', color: 'bg-yellow-500' },
-  ];
+  { name: 'الرئيسية', icon: HiHome, path: '/dashboard', color: 'bg-blue-500' },
+  { name: 'الملف الشخصي', icon: HiUser, path: '/profile', color: 'bg-indigo-500' },
+  { name: 'إضافة صنف', icon: HiPlusCircle, path: '/add-item', color: 'bg-green-500' },
+  { name: 'الأصناف', icon: HiClipboardList, path: '/my-schedules', color: 'bg-pink-500' },
+  { name: 'حقوق الملكية', icon: HiShieldCheck, path: '/copyright', color: 'bg-yellow-500' },
+];
 
   const handleLogout = () => {
     localStorage.removeItem('user');

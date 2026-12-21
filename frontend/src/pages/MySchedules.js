@@ -2,18 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
-import { HiTrash, HiCalendar, HiAcademicCap, HiClipboardList } from 'react-icons/hi';
+import { HiTrash, HiCalendar, HiPencil, HiPackage } from 'react-icons/hi';
 
 const MySchedules = () => {
-  const [schedules, setSchedules] = useState([]);
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState(null);
+  const [editData, setEditData] = useState({});
   const history = useHistory();
 
   useEffect(() => {
     const userStr = localStorage.getItem('user');
-    
-    console.log('🔍 User in LocalStorage:', userStr);
-
     if (!userStr) {
       history.push('/login');
       return;
@@ -21,61 +20,79 @@ const MySchedules = () => {
 
     try {
       const user = JSON.parse(userStr);
-      console.log('🆔 Fetching schedules for userId:', user.id);
-      fetchSchedules(user.id);
+      fetchItems(user.id);
     } catch (error) {
-      console.error('❌ Error parsing user data:', error);
       history.push('/login');
     }
   }, [history]);
 
-  const fetchSchedules = async (userId) => {
+  const fetchItems = async (userId) => {
     try {
-      const url = `/users/schedules/${userId}`;
-      console.log('🌐 Calling API:', url);
-
-      const response = await api.get(url);
-      console.log('📥 API Response:', response.data);
-
+      const response = await api.get(`/users/schedules/${userId}`);
       if (response.data.success) {
-        setSchedules(response.data.schedules);
-        console.log(`✅ Found ${response.data.schedules.length} schedules`);
-      } else {
-        console.warn('⚠️ API returned success: false');
+        setItems(response.data.schedules);
       }
     } catch (error) {
-      console.error('❌ Error fetching schedules:', error.response || error);
+      console.error('خطأ في جلب الأصناف:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = async (id, event) => {
-    event.stopPropagation(); // منع فتح التفاصيل عند النقر على زر الحذف
-    if (!window.confirm('هل أنت متأكد من حذف هذا الجدول؟')) return;
+  const handleDelete = async (id) => {
+    if (!window.confirm('هل أنت متأكد من حذف هذا الصنف؟')) return;
     
     try {
       await api.delete(`/users/schedules/${id}`);
-      setSchedules(schedules.filter(s => s._id !== id));
-      alert('تم حذف الجدول بنجاح ✅');
+      setItems(items.filter(item => item._id !== id));
+      alert('تم حذف الصنف بنجاح ✅');
     } catch (error) {
-      alert('فشل في حذف الجدول');
+      alert('فشل في حذف الصنف');
     }
   };
 
-  const getTypeLabel = (type) => {
-    switch (type) {
-      case 'school': return { text: 'حصص (مدرسة)', icon: HiClipboardList, color: 'text-green-400', bg: 'bg-green-500/20' };
-      case 'university': return { text: 'محاضرات (جامعة)', icon: HiAcademicCap, color: 'text-blue-400', bg: 'bg-blue-500/20' };
-      default: return { text: 'آخر', icon: HiCalendar, color: 'text-yellow-400', bg: 'bg-yellow-500/20' };
+  const handleEdit = (item) => {
+    setEditingId(item._id);
+    setEditData(item.data);
+  };
+
+  const handleEditChange = (e) => {
+    setEditData({ ...editData, [e.target.name]: e.target.value });
+  };
+
+  const handleSaveEdit = async (id) => {
+    try {
+      await api.put(`/users/schedules/${id}`, { data: editData });
+      setItems(items.map(item => 
+        item._id === id ? { ...item, data: editData } : item
+      ));
+      setEditingId(null);
+      alert('تم تحديث الصنف بنجاح ✅');
+    } catch (error) {
+      alert('فشل في تحديث الصنف');
     }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setEditData({});
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return 'تاريخ غير معروف';
-    return new Date(dateString).toLocaleDateString('ar-EG', {
-      year: 'numeric', month: 'long', day: 'numeric'
-    });
+    if (!dateString) return '-';
+    return new Date(dateString).toLocaleDateString('ar-EG');
+  };
+
+  const checkExpiry = (expiryDate) => {
+    if (!expiryDate) return { status: 'unknown', color: 'text-slate-400' };
+    const today = new Date();
+    const expiry = new Date(expiryDate);
+    const diffTime = expiry - today;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays < 0) return { status: 'expired', color: 'text-red-400', text: `منتهي منذ ${Math.abs(diffDays)} يوم` };
+    if (diffDays <= 7) return { status: 'warning', color: 'text-yellow-400', text: `ينتهي خلال ${diffDays} يوم` };
+    return { status: 'valid', color: 'text-green-400', text: `صالح لـ ${diffDays} يوم` };
   };
 
   return (
@@ -84,73 +101,147 @@ const MySchedules = () => {
       
       <div className="p-6 pt-24 max-w-4xl mx-auto">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold mb-2">جداولي المحفوظة 📚</h1>
-          <p className="text-slate-400">جميع الجداول التي قمت بإنشائها</p>
+          <h1 className="text-3xl font-bold mb-2">الأصناف 📦</h1>
+          <p className="text-slate-400">جميع الأصناف المضافة</p>
         </div>
 
         {loading && (
           <div className="text-center py-20">
-            <p className="text-slate-400 text-lg animate-pulse">جاري تحميل الجداول...</p>
+            <p className="text-slate-400 text-lg animate-pulse">جاري تحميل الأصناف...</p>
           </div>
         )}
 
-        {!loading && schedules.length === 0 && (
+        {!loading && items.length === 0 && (
           <div className="bg-slate-800/50 backdrop-blur-lg border border-purple-500/30 rounded-3xl p-12 text-center">
-            <HiCalendar className="mx-auto text-slate-500 mb-4" size={60} />
-            <h3 className="text-xl font-bold text-slate-300 mb-2">لا توجد جداول محفوظة</h3>
-            <p className="text-slate-500 mb-6">ابدأ بإنشاء جدولك الأول الآن!</p>
+            <HiPackage className="mx-auto text-slate-500 mb-4" size={60} />
+            <h3 className="text-xl font-bold text-slate-300 mb-2">لا توجد أصناف مضافة</h3>
+            <p className="text-slate-500 mb-6">ابدأ بإضافة صنفك الأول الآن!</p>
             <button
-              onClick={() => history.push('/create-schedule')}
-              className="bg-gradient-to-r from-purple-600 to-blue-600 px-6 py-3 rounded-xl font-semibold hover:scale-105 transition-transform"
+              onClick={() => history.push('/add-item')}
+              className="bg-gradient-to-r from-green-600 to-blue-600 px-6 py-3 rounded-xl font-semibold hover:scale-105 transition-transform"
             >
-              إنشاء جدول جديد
+              إضافة صنف جديد
             </button>
           </div>
         )}
 
-        {!loading && schedules.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {schedules.map((schedule) => {
-              const typeInfo = getTypeLabel(schedule.type);
-              const TypeIcon = typeInfo.icon;
+        {!loading && items.length > 0 && (
+          <div className="space-y-4">
+            {items.map((item) => {
+              const expiryInfo = checkExpiry(item.data?.expiry);
+              const isEditing = editingId === item._id;
               
               return (
                 <div 
-                  key={schedule._id}
-                  onClick={() => history.push(`/schedule/${schedule._id}`)}
-                  className="bg-slate-800/50 backdrop-blur-lg border border-slate-700 rounded-2xl p-6 hover:border-purple-500/50 transition-all group cursor-pointer"
+                  key={item._id}
+                  className="bg-slate-800/50 backdrop-blur-lg border border-slate-700 rounded-2xl p-6 hover:border-green-500/50 transition-all"
                 >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className={`p-3 rounded-xl ${typeInfo.bg}`}>
-                      <TypeIcon size={28} className={typeInfo.color} />
+                  {isEditing ? (
+                    // وضع التعديل
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs text-slate-400 mb-1">اسم الصنف</label>
+                          <input
+                            type="text"
+                            name="name"
+                            value={editData.name || ''}
+                            onChange={handleEditChange}
+                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-slate-400 mb-1">السعر</label>
+                          <input
+                            type="number"
+                            name="price"
+                            value={editData.price || ''}
+                            onChange={handleEditChange}
+                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-slate-400 mb-1">تاريخ الإنتاج</label>
+                          <input
+                            type="date"
+                            name="production"
+                            value={editData.production || ''}
+                            onChange={handleEditChange}
+                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-slate-400 mb-1">تاريخ الانتهاء</label>
+                          <input
+                            type="date"
+                            name="expiry"
+                            value={editData.expiry || ''}
+                            onChange={handleEditChange}
+                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-2 justify-end">
+                        <button
+                          onClick={handleCancelEdit}
+                          className="px-4 py-2 bg-slate-700 rounded-lg hover:bg-slate-600 transition-colors"
+                        >
+                          إلغاء
+                        </button>
+                        <button
+                          onClick={() => handleSaveEdit(item._id)}
+                          className="px-4 py-2 bg-green-600 rounded-lg hover:bg-green-500 transition-colors"
+                        >
+                          حفظ
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      onClick={(e) => handleDelete(schedule._id, e)}
-                      className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
-                      title="حذف الجدول"
-                    >
-                      <HiTrash size={20} />
-                    </button>
-                  </div>
-
-                  <h3 className="text-xl font-bold text-white mb-2">{typeInfo.text}</h3>
-                  <p className="text-slate-400 text-sm mb-4">
-                    تم الإنشاء: {formatDate(schedule.createdAt)}
-                  </p>
-
-                  <div className="bg-slate-900/50 rounded-lg p-3">
-                    <p className="text-xs text-slate-500 mb-1">عدد الأيام المسجلة:</p>
-                    <p className="text-lg font-bold text-purple-400">
-                      {schedule.data ? Object.keys(schedule.data).length : 0} أيام
-                    </p>
-                  </div>
-
-                  {/* مؤشر بصري للفتح */}
-                  <div className="mt-4 text-center">
-                    <span className="text-xs text-purple-400 group-hover:text-purple-300 transition-colors">
-                      اضغط لعرض التفاصيل ←
-                    </span>
-                  </div>
+                  ) : (
+                    // وضع العرض
+                    <>
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex-1">
+                          <h3 className="text-xl font-bold text-white mb-2">{item.data?.name || 'بدون اسم'}</h3>
+                          <div className="flex flex-wrap gap-4 text-sm">
+                            <div>
+                              <span className="text-slate-500">السعر: </span>
+                              <span className="text-green-400 font-bold">{item.data?.price} </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-500">الإنتاج: </span>
+                              <span className="text-slate-300">{formatDate(item.data?.production)}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-500">الانتهاء: </span>
+                              <span className={`${expiryInfo.color} font-semibold`}>
+                                {formatDate(item.data?.expiry)}
+                              </span>
+                            </div>
+                          </div>
+                          <p className={`text-xs mt-2 ${expiryInfo.color}`}>
+                            {expiryInfo.text}
+                          </p>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleEdit(item)}
+                            className="p-2 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition-all"
+                            title="تعديل"
+                          >
+                            <HiPencil size={18} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(item._id)}
+                            className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all"
+                            title="حذف"
+                          >
+                            <HiTrash size={18} />
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               );
             })}

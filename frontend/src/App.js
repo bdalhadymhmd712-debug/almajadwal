@@ -8,6 +8,7 @@ import CreateSchedule from './pages/CreateSchedule';
 import MySchedules from './pages/MySchedules';
 import ScheduleDetails from './pages/ScheduleDetails';
 import Copyright from './pages/Copyright';
+import AddItem from './pages/AddItem';
 
 function App() {
   const ProtectedRoute = ({ component: Component, ...rest }) => {
@@ -33,6 +34,7 @@ function App() {
         <ProtectedRoute exact path="/create-schedule" component={CreateSchedule} />
         <ProtectedRoute exact path="/my-schedules" component={MySchedules} />
         <ProtectedRoute exact path="/schedule/:id" component={ScheduleDetails} />
+        <ProtectedRoute exact path="/add-item" component={AddItem} />
         <ProtectedRoute exact path="/copyright" component={Copyright} />
         {/* مسارات الصفحات القادمة ستضاف هنا */}
         
