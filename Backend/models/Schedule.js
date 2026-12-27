@@ -8,11 +8,12 @@ const scheduleSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['school', 'university', 'other'],
-    required: true
+    required: true,
+    enum: ['school', 'university', 'commercial', 'other'], // ✅ تمت إضافة 'commercial'
+    default: 'commercial'
   },
   data: {
-    type: Object, // تخزين بيانات الجدول كاملة كـ JSON مرن
+    type: Object,
     required: true
   },
   createdAt: {
