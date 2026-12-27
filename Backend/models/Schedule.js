@@ -9,7 +9,7 @@ const scheduleSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: ['school', 'university', 'commercial', 'other'], // ✅ تمت إضافة 'commercial'
+    enum: ['school', 'university', 'commercial', 'other'],
     default: 'commercial'
   },
   data: {
