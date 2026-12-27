@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
@@ -22,28 +22,13 @@ const MySchedules = () => {
     }
   }, [location]);
 
-  useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (!userStr) {
-      history.push('/login');
-      return;
-    }
-
-    try {
-      const user = JSON.parse(userStr);
-      fetchItems(user.id);
-    } catch (error) {
-      history.push('/login');
-    }
-  }, [history, searchFilter]);
-
-  const fetchItems = async (userId) => {
+  // دالة جلب الأصناف مع useCallback
+  const fetchItems = useCallback(async (userId) => {
     try {
       const response = await api.get(`/users/schedules/${userId}`);
       if (response.data.success) {
         let allItems = response.data.schedules;
         
-        // تطبيق الفلتر
         if (searchFilter) {
           allItems = allItems.filter(item => 
             item.data?.name && 
@@ -58,7 +43,22 @@ const MySchedules = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchFilter]);
+
+  useEffect(() => {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) {
+      history.push('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userStr);
+      fetchItems(user.id);
+    } catch (error) {
+      history.push('/login');
+    }
+  }, [history, fetchItems]);
 
   const handleDelete = async (id) => {
     if (!window.confirm('هل أنت متأكد من حذف هذا الصنف؟')) return;
@@ -126,7 +126,6 @@ const MySchedules = () => {
           <p className="text-slate-400">جميع الأصناف المضافة</p>
         </div>
 
-        {/* عرض نتائج البحث */}
         {searchFilter && (
           <div className="mb-6 bg-purple-600/20 border border-purple-500/30 rounded-xl p-4 flex items-center justify-between">
             <div>
