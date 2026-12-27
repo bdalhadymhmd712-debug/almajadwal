@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
 import { HiTrash, HiPencil, HiCube } from 'react-icons/hi';
@@ -9,7 +9,18 @@ const MySchedules = () => {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
+  const [searchFilter, setSearchFilter] = useState('');
   const history = useHistory();
+  const location = useLocation();
+
+  // استقبال البحث من الرابط
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const search = params.get('search');
+    if (search) {
+      setSearchFilter(search.toLowerCase());
+    }
+  }, [location]);
 
   useEffect(() => {
     const userStr = localStorage.getItem('user');
@@ -24,13 +35,23 @@ const MySchedules = () => {
     } catch (error) {
       history.push('/login');
     }
-  }, [history]);
+  }, [history, searchFilter]);
 
   const fetchItems = async (userId) => {
     try {
       const response = await api.get(`/users/schedules/${userId}`);
       if (response.data.success) {
-        setItems(response.data.schedules);
+        let allItems = response.data.schedules;
+        
+        // تطبيق الفلتر
+        if (searchFilter) {
+          allItems = allItems.filter(item => 
+            item.data?.name && 
+            item.data.name.toLowerCase().includes(searchFilter)
+          );
+        }
+        
+        setItems(allItems);
       }
     } catch (error) {
       console.error('خطأ في جلب الأصناف:', error);
@@ -105,6 +126,25 @@ const MySchedules = () => {
           <p className="text-slate-400">جميع الأصناف المضافة</p>
         </div>
 
+        {/* عرض نتائج البحث */}
+        {searchFilter && (
+          <div className="mb-6 bg-purple-600/20 border border-purple-500/30 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <span className="text-purple-300">نتائج البحث عن: </span>
+              <span className="font-bold text-white">"{searchFilter}"</span>
+            </div>
+            <button
+              onClick={() => {
+                setSearchFilter('');
+                history.push('/my-schedules');
+              }}
+              className="text-slate-400 hover:text-white"
+            >
+              ✕ مسح
+            </button>
+          </div>
+        )}
+
         {loading && (
           <div className="text-center py-20">
             <p className="text-slate-400 text-lg animate-pulse">جاري تحميل الأصناف...</p>
@@ -114,14 +154,20 @@ const MySchedules = () => {
         {!loading && items.length === 0 && (
           <div className="bg-slate-800/50 backdrop-blur-lg border border-purple-500/30 rounded-3xl p-12 text-center">
             <HiCube className="mx-auto text-slate-500 mb-4" size={60} />
-            <h3 className="text-xl font-bold text-slate-300 mb-2">لا توجد أصناف مضافة</h3>
-            <p className="text-slate-500 mb-6">ابدأ بإضافة صنفك الأول الآن!</p>
-            <button
-              onClick={() => history.push('/add-item')}
-              className="bg-gradient-to-r from-green-600 to-blue-600 px-6 py-3 rounded-xl font-semibold hover:scale-105 transition-transform"
-            >
-              إضافة صنف جديد
-            </button>
+            <h3 className="text-xl font-bold text-slate-300 mb-2">
+              {searchFilter ? 'لا توجد نتائج مطابقة' : 'لا توجد أصناف مضافة'}
+            </h3>
+            <p className="text-slate-500 mb-6">
+              {searchFilter ? 'جرب البحث بكلمة أخرى' : 'ابدأ بإضافة صنفك الأول الآن!'}
+            </p>
+            {!searchFilter && (
+              <button
+                onClick={() => history.push('/add-item')}
+                className="bg-gradient-to-r from-green-600 to-blue-600 px-6 py-3 rounded-xl font-semibold hover:scale-105 transition-transform"
+              >
+                إضافة صنف جديد
+              </button>
+            )}
           </div>
         )}
 
@@ -166,7 +212,8 @@ const MySchedules = () => {
                             name="production"
                             value={editData.production || ''}
                             onChange={handleEditChange}
-                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
+                            dir="ltr"
+                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-left"
                           />
                         </div>
                         <div>
@@ -176,7 +223,8 @@ const MySchedules = () => {
                             name="expiry"
                             value={editData.expiry || ''}
                             onChange={handleEditChange}
-                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
+                            dir="ltr"
+                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-left"
                           />
                         </div>
                       </div>

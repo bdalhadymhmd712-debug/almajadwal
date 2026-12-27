@@ -49,7 +49,6 @@ const AddItem = () => {
       <Sidebar />
       
       <div className="p-6 pt-24 max-w-2xl mx-auto">
-        {/* زر العودة */}
         <button 
           onClick={() => history.goBack()}
           className="flex items-center gap-2 text-slate-400 hover:text-white mb-8 transition-colors"
@@ -58,7 +57,6 @@ const AddItem = () => {
           <span>العودة</span>
         </button>
 
-        {/* العنوان */}
         <div className="mb-8 text-center">
           <div className="w-20 h-20 bg-gradient-to-tr from-green-600 to-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-green-500/50">
             <HiPlus size={40} color="white" />
@@ -67,10 +65,8 @@ const AddItem = () => {
           <p className="text-slate-400">أدخل بيانات الصنف التجاري</p>
         </div>
 
-        {/* النموذج */}
         <form onSubmit={handleSubmit} className="bg-slate-800/50 backdrop-blur-lg border border-purple-500/30 rounded-3xl p-8 space-y-6">
           
-          {/* حقل اسم الصنف */}
           <div>
             <label className="block text-slate-300 text-sm font-semibold mb-2">
               اسم الصنف
@@ -86,7 +82,6 @@ const AddItem = () => {
             />
           </div>
 
-          {/* حقل السعر */}
           <div>
             <label className="block text-slate-300 text-sm font-semibold mb-2">
               السعر (بالعملة المحلية)
@@ -104,7 +99,6 @@ const AddItem = () => {
             />
           </div>
 
-          {/* حقل تاريخ الإنتاج */}
           <div>
             <label className="block text-slate-300 text-sm font-semibold mb-2">
               تاريخ الإنتاج
@@ -114,12 +108,12 @@ const AddItem = () => {
               name="production"
               value={formData.production}
               onChange={handleChange}
-              className="w-full bg-slate-900/80 border border-slate-700 text-white rounded-xl py-4 px-4 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all"
+              dir="ltr"
+              className="w-full bg-slate-900/80 border border-slate-700 text-white rounded-xl py-4 px-4 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all text-left"
               required
             />
           </div>
 
-          {/* حقل تاريخ الانتهاء */}
           <div>
             <label className="block text-slate-300 text-sm font-semibold mb-2">
               تاريخ الانتهاء
@@ -129,12 +123,12 @@ const AddItem = () => {
               name="expiry"
               value={formData.expiry}
               onChange={handleChange}
-              className="w-full bg-slate-900/80 border border-slate-700 text-white rounded-xl py-4 px-4 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all"
+              dir="ltr"
+              className="w-full bg-slate-900/80 border border-slate-700 text-white rounded-xl py-4 px-4 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all text-left"
               required
             />
           </div>
 
-          {/* زر الحفظ */}
           <button
             type="submit"
             disabled={loading}
