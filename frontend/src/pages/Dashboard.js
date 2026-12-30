@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useHistory } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
 import { 
   HiPlus, 
   HiCube, 
-  HiChartBar, 
   HiCalendar, 
   HiClock, 
   HiExclamation, 
@@ -25,15 +24,7 @@ const Dashboard = () => {
   const history = useHistory();
   const user = JSON.parse(localStorage.getItem('user'));
 
-  useEffect(() => {
-    if (!user) {
-      history.push('/login');
-      return;
-    }
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
       const response = await api.get(`/users/schedules/${user.id}`);
       if (response.data.success) {
@@ -45,11 +36,9 @@ const Dashboard = () => {
         let totalValue = 0;
 
         items.forEach(item => {
-          // حساب القيمة الإجمالية
           const price = parseFloat(item.data?.price) || 0;
           totalValue += price;
 
-          // حساب الأصناف المنتهية والقريبة من الانتهاء
           if (item.data?.expiry) {
             const expiry = new Date(item.data.expiry);
             const diffTime = expiry - today;
@@ -60,7 +49,6 @@ const Dashboard = () => {
           }
         });
 
-        // آخر 5 أصناف مضافة
         const recentItems = items.slice(0, 5);
 
         setStats({
@@ -76,7 +64,15 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user) {
+      history.push('/login');
+      return;
+    }
+    fetchDashboardData();
+  }, [user, history, fetchDashboardData]);
 
   const formatDate = (dateString) => {
     if (!dateString) return '-';
@@ -100,7 +96,6 @@ const Dashboard = () => {
       <Sidebar />
       
       <div className="p-6 pt-24 max-w-6xl mx-auto">
-        {/* الترحيب */}
         <div className="mb-8">
           <h1 className="text-3xl md:text-4xl font-bold mb-2">
             مرحباً، <span className="bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">{user?.username || 'مستخدم'}</span> 👋
@@ -114,9 +109,7 @@ const Dashboard = () => {
           </div>
         ) : (
           <>
-            {/* بطاقات الإحصائيات */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              {/* إجمالي الأصناف */}
               <div className="bg-gradient-to-br from-purple-600/20 to-purple-900/20 backdrop-blur-lg border border-purple-500/30 rounded-2xl p-5 hover:scale-105 transition-transform cursor-pointer"
                    onClick={() => history.push('/my-schedules')}>
                 <div className="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center mb-3">
@@ -126,7 +119,6 @@ const Dashboard = () => {
                 <p className="text-xs text-slate-400">إجمالي الأصناف</p>
               </div>
 
-              {/* القيمة الإجمالية */}
               <div className="bg-gradient-to-br from-green-600/20 to-green-900/20 backdrop-blur-lg border border-green-500/30 rounded-2xl p-5 hover:scale-105 transition-transform">
                 <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-3">
                   <HiCurrencyDollar size={24} className="text-green-400" />
@@ -135,7 +127,6 @@ const Dashboard = () => {
                 <p className="text-xs text-slate-400">القيمة الإجمالية</p>
               </div>
 
-              {/* منتهية الصلاحية */}
               <div className="bg-gradient-to-br from-red-600/20 to-red-900/20 backdrop-blur-lg border border-red-500/30 rounded-2xl p-5 hover:scale-105 transition-transform cursor-pointer"
                    onClick={() => history.push('/my-schedules')}>
                 <div className="w-12 h-12 bg-red-500/20 rounded-xl flex items-center justify-center mb-3">
@@ -145,7 +136,6 @@ const Dashboard = () => {
                 <p className="text-xs text-slate-400">منتهية الصلاحية</p>
               </div>
 
-              {/* تنتهي قريباً */}
               <div className="bg-gradient-to-br from-yellow-600/20 to-yellow-900/20 backdrop-blur-lg border border-yellow-500/30 rounded-2xl p-5 hover:scale-105 transition-transform cursor-pointer"
                    onClick={() => history.push('/my-schedules')}>
                 <div className="w-12 h-12 bg-yellow-500/20 rounded-xl flex items-center justify-center mb-3">
@@ -156,7 +146,6 @@ const Dashboard = () => {
               </div>
             </div>
 
-            {/* الإجراءات السريعة */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
               <button
                 onClick={() => history.push('/add-item')}
@@ -189,7 +178,6 @@ const Dashboard = () => {
               </button>
             </div>
 
-            {/* آخر الأصناف المضافة */}
             <div className="bg-slate-800/50 backdrop-blur-lg border border-slate-700 rounded-2xl p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
