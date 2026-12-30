@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
-import { HiTrash, HiPencil, HiCube } from 'react-icons/hi';
+import { HiTrash, HiPencil, HiCube, HiSearch } from 'react-icons/hi';
 
 const MySchedules = () => {
   const [items, setItems] = useState([]);
@@ -136,28 +136,46 @@ const MySchedules = () => {
       <Sidebar />
       
       <div className="p-6 pt-24 max-w-6xl mx-auto">
-        <div className="mb-8 text-center">
+        {/* العنوان */}
+        <div className="mb-6 text-center">
           <h1 className="text-3xl font-bold mb-2">الأصناف 📦</h1>
-          <p className="text-slate-400">جميع الأصناف المضافة</p>
+          <p className="text-slate-400">إدارة ومتابعة المخزون التجاري</p>
         </div>
 
-        {searchFilter && (
-          <div className="mb-6 bg-purple-600/20 border border-purple-500/30 rounded-xl p-4 flex items-center justify-between">
-            <div>
-              <span className="text-purple-300">نتائج البحث عن: </span>
-              <span className="font-bold text-white">"{searchFilter}"</span>
-            </div>
+        {/* شريط البحث المحسّن */}
+        <div className="mb-8 max-w-2xl mx-auto">
+          <form onSubmit={(e) => { e.preventDefault(); if(searchFilter) history.push(`/my-schedules?search=${encodeURIComponent(searchFilter)}`); }} className="relative group">
+            <input
+              type="text"
+              value={searchFilter}
+              onChange={(e) => setSearchFilter(e.target.value)}
+              placeholder="🔍 ابحث عن صنف بالاسم..."
+              className="w-full bg-slate-800/80 backdrop-blur-lg border border-purple-500/30 text-white rounded-2xl py-3 px-5 pr-12 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all placeholder-slate-500 shadow-lg shadow-purple-900/20"
+            />
             <button
-              onClick={() => {
-                setSearchFilter('');
-                history.push('/my-schedules');
-              }}
-              className="text-slate-400 hover:text-white"
+              type="submit"
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-purple-600 hover:bg-purple-500 p-2 rounded-xl transition-colors shadow-md"
             >
-              ✕ مسح
+              <HiSearch size={20} color="white" />
             </button>
-          </div>
-        )}
+          </form>
+          
+          {searchFilter && (
+            <div className="mt-3 flex items-center justify-center gap-2 text-sm">
+              <span className="text-purple-300">جاري البحث عن:</span>
+              <span className="font-bold text-white bg-purple-600/20 px-3 py-1 rounded-full">"{searchFilter}"</span>
+              <button
+                onClick={() => {
+                  setSearchFilter('');
+                  history.push('/my-schedules');
+                }}
+                className="text-slate-400 hover:text-white ml-2 underline"
+              >
+                إلغاء البحث
+              </button>
+            </div>
+          )}
+        </div>
 
         {loading && (
           <div className="text-center py-20">
@@ -186,17 +204,17 @@ const MySchedules = () => {
         )}
 
         {!loading && items.length > 0 && (
-          <div className="bg-slate-800/50 backdrop-blur-lg border border-slate-700 rounded-2xl overflow-hidden">
+          <div className="bg-slate-800/50 backdrop-blur-lg border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
             {/* الجدول للشاشات الكبيرة */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="bg-purple-600/20 border-b border-purple-500/30">
-                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300">الصنف</th>
-                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300">السعر</th>
-                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300">الإنتاج</th>
-                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300">الانتهاء</th>
-                    <th className="px-6 py-4 text-center text-sm font-bold text-purple-300">إجراءات</th>
+                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300 w-[40%]">الصنف</th>
+                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300 w-[15%]">السعر</th>
+                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300 w-[20%]">الإنتاج</th>
+                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300 w-[20%]">الانتهاء</th>
+                    <th className="px-6 py-4 text-center text-sm font-bold text-purple-300 w-[5%]">إجراءات</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -273,18 +291,20 @@ const MySchedules = () => {
                         ) : (
                           <>
                             <td className="px-6 py-4">
-                              <span className="font-bold text-white text-base">
-                                {highlightText(item.data?.name || '-', searchFilter)}
-                              </span>
+                              <div className="group relative">
+                                <span className="font-bold text-white text-base block truncate" title={item.data?.name}>
+                                  {highlightText(item.data?.name || '-', searchFilter)}
+                                </span>
+                              </div>
                             </td>
                             <td className="px-6 py-4">
                               <span className="text-green-400 font-semibold">{item.data?.price || '-'}</span>
                             </td>
                             <td className="px-6 py-4">
-                              <span className="text-slate-300" dir="ltr">{formatDate(item.data?.production)}</span>
+                              <span className="text-slate-300 text-sm" dir="ltr">{formatDate(item.data?.production)}</span>
                             </td>
                             <td className="px-6 py-4">
-                              <span className={`${expiryInfo.color} font-semibold`} dir="ltr">
+                              <span className={`${expiryInfo.color} font-semibold text-sm`} dir="ltr">
                                 {formatDate(item.data?.expiry)}
                               </span>
                             </td>
@@ -375,7 +395,7 @@ const MySchedules = () => {
                     ) : (
                       <div>
                         <div className="flex items-center justify-between mb-3">
-                          <h3 className="text-lg font-bold text-white">
+                          <h3 className="text-lg font-bold text-white truncate max-w-[70%]" title={item.data?.name}>
                             {highlightText(item.data?.name || '-', searchFilter)}
                           </h3>
                           <div className="flex gap-2">
@@ -400,11 +420,11 @@ const MySchedules = () => {
                           </div>
                           <div className="bg-slate-900/50 rounded-lg p-2 text-center">
                             <p className="text-xs text-slate-500">الإنتاج</p>
-                            <p className="text-slate-300" dir="ltr">{formatDate(item.data?.production)}</p>
+                            <p className="text-slate-300 text-xs" dir="ltr">{formatDate(item.data?.production)}</p>
                           </div>
                           <div className="bg-slate-900/50 rounded-lg p-2 text-center">
                             <p className="text-xs text-slate-500">الانتهاء</p>
-                            <p className={`${expiryInfo.color} font-semibold`} dir="ltr">{formatDate(item.data?.expiry)}</p>
+                            <p className={`${expiryInfo.color} font-semibold text-xs`} dir="ltr">{formatDate(item.data?.expiry)}</p>
                           </div>
                         </div>
                       </div>
