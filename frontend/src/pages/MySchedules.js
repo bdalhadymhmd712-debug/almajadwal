@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
-import { HiTrash, HiPencil, HiCube } from 'react-icons/hi';
+import { HiTrash, HiPencil, HiCube, HiPlus } from 'react-icons/hi';
 
 const MySchedules = () => {
   const [items, setItems] = useState([]);
@@ -13,7 +13,6 @@ const MySchedules = () => {
   const history = useHistory();
   const location = useLocation();
 
-  // استقبال البحث من الرابط
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const search = params.get('search');
@@ -22,7 +21,6 @@ const MySchedules = () => {
     }
   }, [location]);
 
-  // دالة جلب الأصناف مع useCallback
   const fetchItems = useCallback(async (userId) => {
     try {
       const response = await api.get(`/users/schedules/${userId}`);
@@ -105,22 +103,39 @@ const MySchedules = () => {
   };
 
   const checkExpiry = (expiryDate) => {
-    if (!expiryDate) return { status: 'unknown', color: 'text-slate-400', text: 'غير محدد' };
+    if (!expiryDate) return { status: 'unknown', color: 'text-slate-400', bg: 'bg-slate-700/30' };
     const today = new Date();
     const expiry = new Date(expiryDate);
     const diffTime = expiry - today;
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
-    if (diffDays < 0) return { status: 'expired', color: 'text-red-400', text: `منتهي منذ ${Math.abs(diffDays)} يوم` };
-    if (diffDays <= 7) return { status: 'warning', color: 'text-yellow-400', text: `ينتهي خلال ${diffDays} يوم` };
-    return { status: 'valid', color: 'text-green-400', text: `صالح لـ ${diffDays} يوم` };
+    if (diffDays < 0) return { status: 'expired', color: 'text-red-400', bg: 'bg-red-500/10' };
+    if (diffDays <= 7) return { status: 'warning', color: 'text-yellow-400', bg: 'bg-yellow-500/10' };
+    return { status: 'valid', color: 'text-green-400', bg: 'bg-green-500/10' };
+  };
+
+  const highlightText = (text, query) => {
+    if (!query || !text) return text;
+    
+    const regex = new RegExp(`(${query})`, 'gi');
+    const parts = text.split(regex);
+    
+    return parts.map((part, index) => 
+      regex.test(part) ? (
+        <span key={index} className="bg-yellow-400 text-slate-900 px-1 rounded font-bold">
+          {part}
+        </span>
+      ) : (
+        <span key={index}>{part}</span>
+      )
+    );
   };
 
   return (
     <div className="min-h-screen bg-slate-900 text-white pb-20">
       <Sidebar />
       
-      <div className="p-6 pt-24 max-w-4xl mx-auto">
+      <div className="p-6 pt-24 max-w-6xl mx-auto">
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold mb-2">الأصناف 📦</h1>
           <p className="text-slate-400">جميع الأصناف المضافة</p>
@@ -171,125 +186,233 @@ const MySchedules = () => {
         )}
 
         {!loading && items.length > 0 && (
-          <div className="space-y-4">
-            {items.map((item) => {
-              const expiryInfo = checkExpiry(item.data?.expiry);
-              const isEditing = editingId === item._id;
-              
-              return (
-                <div 
-                  key={item._id}
-                  className="bg-slate-800/50 backdrop-blur-lg border border-slate-700 rounded-2xl p-6 hover:border-green-500/50 transition-all"
-                >
-                  {isEditing ? (
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs text-slate-400 mb-1">اسم الصنف</label>
-                          <input
-                            type="text"
-                            name="name"
-                            value={editData.name || ''}
-                            onChange={handleEditChange}
-                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-slate-400 mb-1">السعر</label>
-                          <input
-                            type="number"
-                            name="price"
-                            value={editData.price || ''}
-                            onChange={handleEditChange}
-                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-slate-400 mb-1">تاريخ الإنتاج</label>
-                          <input
-                            type="date"
-                            name="production"
-                            value={editData.production || ''}
-                            onChange={handleEditChange}
-                            dir="ltr"
-                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-left"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-slate-400 mb-1">تاريخ الانتهاء</label>
-                          <input
-                            type="date"
-                            name="expiry"
-                            value={editData.expiry || ''}
-                            onChange={handleEditChange}
-                            dir="ltr"
-                            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-left"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex gap-2 justify-end">
-                        <button
-                          onClick={handleCancelEdit}
-                          className="px-4 py-2 bg-slate-700 rounded-lg hover:bg-slate-600 transition-colors"
-                        >
-                          إلغاء
-                        </button>
-                        <button
-                          onClick={() => handleSaveEdit(item._id)}
-                          className="px-4 py-2 bg-green-600 rounded-lg hover:bg-green-500 transition-colors"
-                        >
-                          حفظ
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1">
-                          <h3 className="text-xl font-bold text-white mb-2">{item.data?.name || 'بدون اسم'}</h3>
-                          <div className="flex flex-wrap gap-4 text-sm">
-                            <div>
-                              <span className="text-slate-500">السعر: </span>
-                              <span className="text-green-400 font-bold">{item.data?.price}</span>
-                            </div>
-                            <div>
-                              <span className="text-slate-500">الإنتاج: </span>
-                              <span className="text-slate-300">{formatDate(item.data?.production)}</span>
-                            </div>
-                            <div>
-                              <span className="text-slate-500">الانتهاء: </span>
-                              <span className={`${expiryInfo.color} font-semibold`}>
+          <div className="bg-slate-800/50 backdrop-blur-lg border border-slate-700 rounded-2xl overflow-hidden">
+            {/* الجدول للشاشات الكبيرة */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-purple-600/20 border-b border-purple-500/30">
+                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300">الصنف</th>
+                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300">السعر</th>
+                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300">الإنتاج</th>
+                    <th className="px-6 py-4 text-right text-sm font-bold text-purple-300">الانتهاء</th>
+                    <th className="px-6 py-4 text-center text-sm font-bold text-purple-300">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item, index) => {
+                    const expiryInfo = checkExpiry(item.data?.expiry);
+                    const isEditing = editingId === item._id;
+                    
+                    return (
+                      <tr 
+                        key={item._id}
+                        className={`border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors ${
+                          expiryInfo.status === 'expired' ? 'bg-red-500/5' : 
+                          expiryInfo.status === 'warning' ? 'bg-yellow-500/5' : 
+                          index % 2 === 0 ? 'bg-slate-800/30' : ''
+                        }`}
+                      >
+                        {isEditing ? (
+                          <>
+                            <td className="px-6 py-3">
+                              <input
+                                type="text"
+                                name="name"
+                                value={editData.name || ''}
+                                onChange={handleEditChange}
+                                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm"
+                              />
+                            </td>
+                            <td className="px-6 py-3">
+                              <input
+                                type="number"
+                                name="price"
+                                value={editData.price || ''}
+                                onChange={handleEditChange}
+                                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm"
+                              />
+                            </td>
+                            <td className="px-6 py-3">
+                              <input
+                                type="date"
+                                name="production"
+                                value={editData.production || ''}
+                                onChange={handleEditChange}
+                                dir="ltr"
+                                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm text-left"
+                              />
+                            </td>
+                            <td className="px-6 py-3">
+                              <input
+                                type="date"
+                                name="expiry"
+                                value={editData.expiry || ''}
+                                onChange={handleEditChange}
+                                dir="ltr"
+                                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm text-left"
+                              />
+                            </td>
+                            <td className="px-6 py-3">
+                              <div className="flex gap-2 justify-center">
+                                <button
+                                  onClick={() => handleSaveEdit(item._id)}
+                                  className="px-3 py-1 bg-green-600 rounded-lg hover:bg-green-500 text-white text-xs"
+                                >
+                                  حفظ
+                                </button>
+                                <button
+                                  onClick={handleCancelEdit}
+                                  className="px-3 py-1 bg-slate-700 rounded-lg hover:bg-slate-600 text-white text-xs"
+                                >
+                                  إلغاء
+                                </button>
+                              </div>
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="px-6 py-4">
+                              <span className="font-bold text-white text-base">
+                                {highlightText(item.data?.name || '-', searchFilter)}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4">
+                              <span className="text-green-400 font-semibold">{item.data?.price || '-'}</span>
+                            </td>
+                            <td className="px-6 py-4">
+                              <span className="text-slate-300" dir="ltr">{formatDate(item.data?.production)}</span>
+                            </td>
+                            <td className="px-6 py-4">
+                              <span className={`${expiryInfo.color} font-semibold`} dir="ltr">
                                 {formatDate(item.data?.expiry)}
                               </span>
-                            </div>
-                          </div>
-                          <p className={`text-xs mt-2 ${expiryInfo.color}`}>
-                            {expiryInfo.text}
-                          </p>
-                        </div>
-                        
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex gap-2 justify-center">
+                                <button
+                                  onClick={() => handleEdit(item)}
+                                  className="p-2 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition-all"
+                                  title="تعديل"
+                                >
+                                  <HiPencil size={16} />
+                                </button>
+                                <button
+                                  onClick={() => handleDelete(item._id)}
+                                  className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all"
+                                  title="حذف"
+                                >
+                                  <HiTrash size={16} />
+                                </button>
+                              </div>
+                            </td>
+                          </>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* عرض البطاقات للشاشات الصغيرة (الجوال) */}
+            <div className="md:hidden divide-y divide-slate-700/50">
+              {items.map((item) => {
+                const expiryInfo = checkExpiry(item.data?.expiry);
+                const isEditing = editingId === item._id;
+                
+                return (
+                  <div key={item._id} className="p-4">
+                    {isEditing ? (
+                      <div className="space-y-3">
+                        <input
+                          type="text"
+                          name="name"
+                          value={editData.name || ''}
+                          onChange={handleEditChange}
+                          placeholder="اسم الصنف"
+                          className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
+                        />
+                        <input
+                          type="number"
+                          name="price"
+                          value={editData.price || ''}
+                          onChange={handleEditChange}
+                          placeholder="السعر"
+                          className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white"
+                        />
+                        <input
+                          type="date"
+                          name="production"
+                          value={editData.production || ''}
+                          onChange={handleEditChange}
+                          dir="ltr"
+                          className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-left"
+                        />
+                        <input
+                          type="date"
+                          name="expiry"
+                          value={editData.expiry || ''}
+                          onChange={handleEditChange}
+                          dir="ltr"
+                          className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-left"
+                        />
                         <div className="flex gap-2">
                           <button
-                            onClick={() => handleEdit(item)}
-                            className="p-2 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition-all"
-                            title="تعديل"
+                            onClick={() => handleSaveEdit(item._id)}
+                            className="flex-1 py-2 bg-green-600 rounded-lg text-white"
                           >
-                            <HiPencil size={18} />
+                            حفظ
                           </button>
                           <button
-                            onClick={() => handleDelete(item._id)}
-                            className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all"
-                            title="حذف"
+                            onClick={handleCancelEdit}
+                            className="flex-1 py-2 bg-slate-700 rounded-lg text-white"
                           >
-                            <HiTrash size={18} />
+                            إلغاء
                           </button>
                         </div>
                       </div>
-                    </>
-                  )}
-                </div>
-              );
-            })}
+                    ) : (
+                      <div>
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-lg font-bold text-white">
+                            {highlightText(item.data?.name || '-', searchFilter)}
+                          </h3>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleEdit(item)}
+                              className="p-2 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition-all"
+                            >
+                              <HiPencil size={16} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(item._id)}
+                              className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all"
+                            >
+                              <HiTrash size={16} />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-sm">
+                          <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                            <p className="text-xs text-slate-500">السعر</p>
+                            <p className="text-green-400 font-semibold">{item.data?.price}</p>
+                          </div>
+                          <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                            <p className="text-xs text-slate-500">الإنتاج</p>
+                            <p className="text-slate-300" dir="ltr">{formatDate(item.data?.production)}</p>
+                          </div>
+                          <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                            <p className="text-xs text-slate-500">الانتهاء</p>
+                            <p className={`${expiryInfo.color} font-semibold`} dir="ltr">{formatDate(item.data?.expiry)}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
