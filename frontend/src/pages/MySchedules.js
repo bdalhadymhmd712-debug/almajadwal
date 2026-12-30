@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
-import { HiTrash, HiPencil, HiCube, HiPlus } from 'react-icons/hi';
+import { HiTrash, HiPencil, HiCube } from 'react-icons/hi';
 
 const MySchedules = () => {
   const [items, setItems] = useState([]);
